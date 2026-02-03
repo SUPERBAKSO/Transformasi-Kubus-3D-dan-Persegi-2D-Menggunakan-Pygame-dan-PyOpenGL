@@ -1,0 +1,127 @@
+import pygame
+from pygame.locals import *
+from OpenGL.GL import *
+from OpenGL.GLU import *
+import sys
+
+# ---------- KUBUS 3D ----------
+vertices = (
+    (1, -1, -1), (1, 1, -1), (-1, 1, -1), (-1, -1, -1),
+    (1, -1, 1), (1, 1, 1), (-1, -1, 1), (-1, 1, 1)
+)
+
+edges = (
+    (0,1),(1,2),(2,3),(3,0),
+    (4,5),(5,7),(7,6),(6,4),
+    (0,4),(1,5),(2,7),(3,6)
+)
+
+def draw_cube():
+    glBegin(GL_LINES)
+    for edge in edges:
+        for vertex in edge:
+            glVertex3fv(vertices[vertex])
+    glEnd()
+
+# ---------- PERSEGI 2D ----------
+square = [
+    [-0.5, -0.5],
+    [ 0.5, -0.5],
+    [ 0.5,  0.5],
+    [-0.5,  0.5]
+]
+
+def draw_square(points):
+    glBegin(GL_QUADS)
+    for p in points:
+        glVertex2f(p[0], p[1])
+    glEnd()
+
+# ---------- MAIN ----------
+pygame.init()
+display = (1000, 600)
+pygame.display.set_mode(display, DOUBLEBUF | OPENGL)
+
+# Variabel transformasi
+cube_pos = [-2, 0, -6]
+cube_rot = 0
+cube_scale = 1
+
+square_pos = [2, 0]
+square_rot = 0
+square_scale = 1
+shear = 0
+reflect = 1
+
+clock = pygame.time.Clock()
+
+while True:
+    for event in pygame.event.get():
+        if event.type == pygame.QUIT:
+            pygame.quit()
+            sys.exit()
+
+    keys = pygame.key.get_pressed()
+
+    # ===== KUBUS 3D =====
+    if keys[K_w]: cube_pos[1] += 0.05
+    if keys[K_s]: cube_pos[1] -= 0.05
+    if keys[K_a]: cube_pos[0] -= 0.05
+    if keys[K_d]: cube_pos[0] += 0.05
+    if keys[K_q]: cube_rot += 2
+    if keys[K_e]: cube_rot -= 2
+    if keys[K_z]: cube_scale += 0.02
+    if keys[K_x]: cube_scale -= 0.02
+
+    # ===== PERSEGI 2D =====
+    if keys[K_i]: square_pos[1] += 0.05
+    if keys[K_k]: square_pos[1] -= 0.05
+    if keys[K_j]: square_pos[0] -= 0.05
+    if keys[K_l]: square_pos[0] += 0.05
+    if keys[K_u]: square_rot += 2
+    if keys[K_o]: square_rot -= 2
+    if keys[K_n]: square_scale += 0.02
+    if keys[K_m]: square_scale -= 0.02
+    if keys[K_h]: shear += 0.01
+    if keys[K_r]: reflect *= -1
+
+    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT)
+
+    # ---------- RENDER KUBUS ----------
+    glEnable(GL_DEPTH_TEST)
+    glMatrixMode(GL_PROJECTION)
+    glLoadIdentity()
+    gluPerspective(45, display[0]/display[1], 0.1, 50)
+
+    glMatrixMode(GL_MODELVIEW)
+    glLoadIdentity()
+    glTranslatef(*cube_pos)
+    glScalef(cube_scale, cube_scale, cube_scale)
+    glRotatef(cube_rot, 1, 1, 0)
+    glColor3f(1, 1, 1)
+    draw_cube()
+
+    # ---------- RENDER PERSEGI ----------
+    glDisable(GL_DEPTH_TEST)
+    glMatrixMode(GL_PROJECTION)
+    glLoadIdentity()
+    glOrtho(-5, 5, -3, 3, -1, 1)
+
+    glMatrixMode(GL_MODELVIEW)
+    glLoadIdentity()
+    glTranslatef(square_pos[0], square_pos[1], 0)
+    glRotatef(square_rot, 0, 0, 1)
+    glScalef(square_scale * reflect, square_scale, 1)
+
+    glMultMatrixf([
+        1, shear, 0, 0,
+        0, 1,     0, 0,
+        0, 0,     1, 0,
+        0, 0,     0, 1
+    ])
+
+    glColor3f(0, 0, 1)
+    draw_square(square)
+
+    pygame.display.flip()
+    clock.tick(60)
